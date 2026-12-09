@@ -1,0 +1,53 @@
+name: Update dashboard
+
+on:
+  schedule:
+    - cron: '30 7 * * 1-5'   # 평일 16:30 KST (한국 장 마감 후)
+    - cron: '0 22 * * 0-5'   # 월~토 07:00 KST (미국 장 마감 후)
+  workflow_dispatch:          # Actions 탭에서 수동 실행
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  fetch:
+    runs-on: windows-latest   # fetch.ps1 은 Windows PowerShell 5.1 기준으로 테스트됨
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch market data
+        shell: powershell
+        run: ./fetch.ps1
+      - name: Collect site files
+        shell: powershell
+        run: |
+          New-Item -ItemType Directory site | Out-Null
+          Copy-Item index.html, data.js site/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: site
+          path: site
+
+  deploy:
+    needs: fetch
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: site
+          path: site
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v4
