@@ -3,7 +3,7 @@ name: Update dashboard
 on:
   schedule:
     - cron: '30 7 * * 1-5'   # 평일 16:30 KST (한국 장 마감 후)
-    - cron: '30 21 * * 0-5'   # 월~금 06:30 KST (미국 장 마감 후)
+    - cron: '30 21 * * 1-5'   # 월~금 06:30 KST (미국 장 마감 후)
   workflow_dispatch:          # Actions 탭에서 수동 실행
   push:
     branches: [main]
