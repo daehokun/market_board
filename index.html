@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>글로벌 마켓 대시보드</title>
+<meta name="claude:search" content="글로벌 증시·환율·금리·원자재·암호화폐의 1일~1년·연초 이후 등락률을 히트맵 표로 보여주는 금융시장 대시보드. 별도 탭에서 전력기기·화장품·반도체·2차전지·헬스케어 업종의 한국/해외 피어그룹 수익률과 PER(FY1/FY2)·PBR을 비교한다. 시장 현황판, 마켓 모니터, 주가 히트맵과 비슷한 모양의 반응형 페이지.">
+<link rel="icon" href="data:,">
+<style>
+:root{
+  --bg:#f5f6f8; --card:#fff; --text:#16191f; --muted:#6b7280; --line:#e5e7eb;
+  --up:#d92d20; --down:#1d5fd1; --upbg:217,45,32; --downbg:29,95,209;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#0e1116; --card:#161b22; --text:#e6e9ee; --muted:#8b94a3; --line:#262d38;
+    --up:#ff6b5e; --down:#5b9bff; --upbg:255,107,94; --downbg:91,155,255;}
+}
+body.us{--up:#12a05c;--down:#d92d20;--upbg:18,160,92;--downbg:217,45,32}
+@media (prefers-color-scheme:dark){body.us{--up:#3ddc97;--down:#ff6b5e;--upbg:61,220,151;--downbg:255,107,94}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 -apple-system,"Segoe UI","Malgun Gothic",sans-serif}
+.wrap{max-width:1280px;margin:0 auto;padding:20px 16px 48px}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:16px}
+h1{font-size:20px;margin:0}
+.sub{color:var(--muted);font-size:12px}
+.ctrl{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+button,input{font:inherit;color:inherit}
+.btn,.seg button{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 12px;cursor:pointer}
+.seg{display:inline-flex}
+.seg button{border-radius:0;margin-left:-1px}
+.seg button:first-child{border-radius:8px 0 0 8px;margin:0}
+.seg button:last-child{border-radius:0 8px 8px 0}
+.seg button.on{background:var(--text);color:var(--bg);border-color:var(--text)}
+input[type=search]{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 10px;width:150px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;margin-bottom:16px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px}
+.tile .n{color:var(--muted);font-size:12px}
+.tile .p{font-size:18px;font-weight:600;margin:2px 0}
+.tile .c{font-weight:600}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:16px}
+.panel h2{font-size:14px;margin:0 0 10px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+.bars{display:grid;grid-template-columns:1fr 1fr;gap:4px 28px}
+@media(max-width:760px){.bars{grid-template-columns:1fr}}
+.bar{display:grid;grid-template-columns:96px 1fr 62px;align-items:center;gap:8px;font-size:12px}
+.bar .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar .tr{position:relative;height:14px}
+.bar .tr i{position:absolute;top:2px;height:10px;border-radius:2px}
+.bar .tr:before{content:"";position:absolute;left:50%;top:0;bottom:0;width:1px;background:var(--line)}
+.bar .v{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:860px}
+th,td{padding:7px 8px;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+th{font-size:12px;color:var(--muted);font-weight:500;cursor:pointer;user-select:none;position:sticky;top:0;background:var(--card)}
+th:first-child,td:first-child{text-align:left}
+th.on{color:var(--text)}
+tr.grp td{background:var(--bg);font-weight:600;font-size:12px;color:var(--muted);text-align:left;padding:6px 8px}
+tbody tr:not(.grp){border-top:1px solid var(--line)}
+td.nm small{color:var(--muted);margin-left:6px;font-size:11px}
+td.pct{font-weight:600}
+td.pct.na{color:var(--muted);font-weight:400}
+svg.sp{width:90px;height:24px;vertical-align:middle}
+.note{color:var(--muted);font-size:12px;margin-top:10px}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:16px}
+.tabs button{background:none;border:0;border-bottom:2px solid transparent;padding:8px 14px;cursor:pointer;color:var(--muted);font-weight:600;margin-bottom:-1px}
+.tabs button.on{color:var(--text);border-bottom-color:var(--text)}
+.gdesc{color:var(--muted);font-size:12px;margin:0 0 12px}
+tr.avg td{background:var(--bg);font-weight:600}
+tr.avg td.nm{color:var(--muted)}
+.cmp{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:14px}
+.cmp .tile{padding:10px}
+.cmp table{min-width:0}
+.flag{display:inline-block;font-size:11px;padding:1px 6px;border-radius:99px;background:var(--bg);color:var(--muted);margin-left:6px;font-weight:500}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>🌐 글로벌 마켓 대시보드</h1>
+      <div class="sub" id="upd"></div>
+    </div>
+    <div class="ctrl">
+      <input type="search" id="q" placeholder="종목 검색…">
+      <div class="seg" id="colorSeg">
+        <button data-m="kr" class="on" title="상승 빨강 / 하락 파랑">한국식</button>
+        <button data-m="us" title="상승 초록 / 하락 빨강">글로벌식</button>
+      </div>
+    </div>
+  </header>
+
+  <nav class="tabs" id="tabs">
+    <button data-v="Market" class="on">시장 현황</button>
+    <button data-v="Peers">업종·테마 피어그룹</button>
+  </nav>
+
+  <div id="viewMarket">
+  <div class="tiles" id="tiles"></div>
+
+  <div class="panel">
+    <h2><span>기간별 등락률 랭킹</span><span class="seg" id="perSeg"></span></h2>
+    <div class="bars" id="bars"></div>
+  </div>
+
+  <div class="panel">
+    <h2><span>전체 현황 <small class="sub">(헤더 클릭으로 정렬)</small></span></h2>
+    <div class="tablewrap"><table id="tbl"></table></div>
+    <div class="note">등락률은 종가 기준이며, 마지막 값은 조회 시점의 최신가(장중이면 실시간 지연 시세)입니다. 금리(미국채)는 %가 아닌 bp 변화, 변동성지수(VIX)는 % 변화입니다. 투자 조언이 아닌 참고용 정보입니다.</div>
+  </div>
+  </div>
+
+  <div id="viewPeers" hidden>
+    <div class="panel">
+      <h2><span>업종·테마 피어그룹 <small class="sub">한국 기업 → 해외 기업 순</small></span><span class="seg" id="grpSeg"></span></h2>
+      <p class="gdesc" id="gdesc"></p>
+      <div id="peerBody"></div>
+      <div class="note">등락률은 각 종목의 현지 통화 기준 주가 수익률입니다(환율 미반영). 평균·중앙값은 동일가중이며, 데이터가 있는 종목만 계산합니다(PER은 적자·N/M 제외 → 이상치가 있으니 중앙값을 함께 보세요). <b>PER FY1/FY2</b>는 현재가 ÷ Yahoo Finance 컨센서스 EPS(FY1=진행 중인 회계연도, FY2=다음 회계연도, 회계연도 말은 종목마다 다름, 재무통화≠거래통화는 환산), <b>PBR</b>은 시가총액 ÷ 최근 분기 지배주주지분입니다. 컨센서스가 없거나 적자면 –/N/M으로 표시합니다. 종목 구성은 <code>peers.json</code>에서 수정할 수 있습니다. 투자 권유가 아닌 참고용 정보입니다.</div>
+    </div>
+  </div>
+</div>
+<script src="data.js"></script>
+<script>
+const PERIODS=['1D','1W','1M','3M','6M','1Y','YTD'];
+// [symbol, 한글명, 그룹, type(i=index,y=yield), 가격 소수점]
+const GROUPS=['미국','유럽','아시아·태평양','신흥/기타','환율','금리','원자재','암호화폐','변동성'];
+const INS=[
+ ['^GSPC','S&P 500','미국'],['^IXIC','나스닥 종합','미국'],['^DJI','다우존스','미국'],['^RUT','러셀 2000','미국'],
+ ['^GSPTSE','캐나다 TSX','미국'],
+ ['^STOXX50E','유로스톡스 50','유럽'],['^GDAXI','독일 DAX','유럽'],['^FTSE','영국 FTSE 100','유럽'],['^FCHI','프랑스 CAC 40','유럽'],['^IBEX','스페인 IBEX 35','유럽'],['^SSMI','스위스 SMI','유럽'],
+ ['^KS11','코스피','아시아·태평양'],['^KQ11','코스닥','아시아·태평양'],['^N225','일본 닛케이 225','아시아·태평양'],['^HSI','홍콩 항셍','아시아·태평양'],
+ ['000001.SS','중국 상해종합','아시아·태평양'],['399001.SZ','중국 선전성분','아시아·태평양'],['^TWII','대만 가권','아시아·태평양'],['^AXJO','호주 ASX 200','아시아·태평양'],['^STI','싱가포르 STI','아시아·태평양'],
+ ['^NSEI','인도 니프티 50','신흥/기타'],['^BVSP','브라질 보베스파','신흥/기타'],['^MXX','멕시코 IPC','신흥/기타'],
+ ['KRW=X','원/달러','환율'],['DX-Y.NYB','달러 인덱스','환율'],['JPY=X','달러/엔','환율'],['EURUSD=X','유로/달러','환율'],['CNY=X','달러/위안','환율'],
+ ['^IRX','미국채 13주','금리','y'],['^TNX','미국채 10년','금리','y'],['^TYX','미국채 30년','금리','y'],
+ ['GC=F','금','원자재'],['SI=F','은','원자재'],['HG=F','구리','원자재'],['CL=F','WTI 원유','원자재'],['BZ=F','브렌트유','원자재'],['NG=F','천연가스','원자재'],
+ ['BTC-USD','비트코인','암호화폐'],['ETH-USD','이더리움','암호화폐'],
+ ['^VIX','VIX 공포지수','변동성']
+];
+const KEY=['^GSPC','^IXIC','^KS11','^N225','KRW=X','^TNX','GC=F','CL=F','BTC-USD','^VIX'];
+const D=window.MARKET_DATA||{};
+const $=s=>document.querySelector(s);
+
+// ---- calc ----
+function refAt(t,c,tsSec){ // last close at or before tsSec
+  let lo=0,hi=t.length-1,r=-1;
+  while(lo<=hi){const m=(lo+hi)>>1; if(t[m]<=tsSec){r=m;lo=m+1}else hi=m-1}
+  return r<0?null:c[r];
+}
+function calc(sym,type){
+  const d=D[sym]; if(!d||d.t.length<3) return null;
+  const n=d.c.length, last=d.c[n-1], lt=d.t[n-1], ld=new Date(lt*1000);
+  const back=(y,m,dd)=>{const x=new Date(ld);x.setUTCFullYear(x.getUTCFullYear()-y);x.setUTCMonth(x.getUTCMonth()-m);x.setUTCDate(x.getUTCDate()-dd);return x.getTime()/1000};
+  const refs={
+    '1D':d.c[n-2],
+    '1W':refAt(d.t,d.c,back(0,0,7)),
+    '1M':refAt(d.t,d.c,back(0,1,0)),
+    '3M':refAt(d.t,d.c,back(0,3,0)),
+    '6M':refAt(d.t,d.c,back(0,6,0)),
+    '1Y':refAt(d.t,d.c,back(1,0,0)),
+    'YTD':refAt(d.t,d.c,Date.UTC(ld.getUTCFullYear(),0,1)/1000-1)
+  };
+  // ensure reference exists in range (data starts ~400d ago)
+  const r={};
+  for(const p of PERIODS){
+    const ref=refs[p];
+    if(ref==null||!isFinite(ref)){r[p]=null;continue}
+    r[p]= type==='y' ? (last-ref)*100 : (last/ref-1)*100;
+  }
+  return {last,r,series:d.c.slice(-252),lt};
+}
+const ROWS=INS.map(([s,name,g,type])=>({s,name,g,type:type||'i',m:calc(s,type)})).filter(x=>x.m);
+
+// ---- format ----
+const fmtPrice=(v,s)=>{
+  const dec = v>=1000?2 : v>=100?2 : v>=10?2 : 3;
+  return v.toLocaleString('ko-KR',{minimumFractionDigits:dec,maximumFractionDigits:dec});
+};
+const fmtPct=(v,type)=>{
+  if(v==null) return '–';
+  const sg=v>0?'+':'';
+  return type==='y' ? sg+v.toFixed(0)+'bp' : sg+v.toFixed(2)+'%';
+};
+const cls=v=>v==null?'':v>0?'up':v<0?'down':'';
+function cellStyle(v,type){
+  if(v==null) return '';
+  const scale=type==='y'?40:12; // saturation point
+  const a=Math.min(Math.abs(v)/scale,1)*0.55+(v?0.05:0);
+  const rgb=v>=0?'var(--upbg)':'var(--downbg)';
+  const col=v>=0?'var(--up)':'var(--down)';
+  return `background:rgba(${rgb},${a.toFixed(2)});color:${a>0.38?'var(--text)':col}`;
+}
+function spark(arr,pos){
+  const w=90,h=24,mn=Math.min(...arr),mx=Math.max(...arr),sp=mx-mn||1;
+  const pts=arr.map((v,i)=>`${(i/(arr.length-1)*w).toFixed(1)},${(h-2-(v-mn)/sp*(h-4)).toFixed(1)}`).join(' ');
+  return `<svg class="sp" viewBox="0 0 ${w} ${h}"><polyline fill="none" stroke="${pos?'var(--up)':'var(--down)'}" stroke-width="1.4" points="${pts}"/></svg>`;
+}
+
+// ---- tiles ----
+function renderTiles(){
+  $('#tiles').innerHTML=KEY.map(s=>{
+    const row=ROWS.find(r=>r.s===s); if(!row) return '';
+    const v=row.m.r['1D'];
+    return `<div class="tile"><div class="n">${row.name}</div>
+      <div class="p">${fmtPrice(row.m.last,s)}</div>
+      <div class="c" style="color:${v>=0?'var(--up)':'var(--down)'}">${fmtPct(v,row.type)} <span class="sub">1D</span></div></div>`;
+  }).join('');
+}
+
+// ---- ranking bars ----
+let per='1D';
+function renderPer(){
+  $('#perSeg').innerHTML=PERIODS.map(p=>`<button data-p="${p}" class="${p===per?'on':''}">${p}</button>`).join('');
+}
+function renderBars(){
+  const rows=ROWS.filter(r=>r.type!=='y'&&r.m.r[per]!=null).sort((a,b)=>b.m.r[per]-a.m.r[per]);
+  const mx=Math.max(...rows.map(r=>Math.abs(r.m.r[per])),1);
+  const h=r=>{
+    const v=r.m.r[per],w=Math.abs(v)/mx*50;
+    const st=v>=0?`left:50%;width:${w}%;background:var(--up)`:`right:50%;width:${w}%;background:var(--down)`;
+    return `<div class="bar"><span class="nm" title="${r.name}">${r.name}</span><span class="tr"><i style="${st}"></i></span><span class="v" style="color:${v>=0?'var(--up)':'var(--down)'}">${fmtPct(v)}</span></div>`;
+  };
+  const half=Math.ceil(rows.length/2);
+  $('#bars').innerHTML=`<div>${rows.slice(0,half).map(h).join('')}</div><div>${rows.slice(half).map(h).join('')}</div>`;
+}
+
+// ---- table ----
+let sortKey=null,sortDir=-1,filter='';
+function renderTable(){
+  const head=`<thead><tr><th data-k="name">종목</th><th data-k="last">현재가</th>${PERIODS.map(p=>`<th data-k="${p}" class="${sortKey===p?'on':''}">${p}${sortKey===p?(sortDir<0?' ▼':' ▲'):''}</th>`).join('')}<th>1Y 추이</th></tr></thead>`;
+  const match=r=>!filter||(r.name+r.s).toLowerCase().includes(filter);
+  const rowHtml=r=>`<tr><td class="nm">${r.name}<small>${r.s}</small></td><td>${fmtPrice(r.m.last,r.s)}${r.type==='y'?'%':''}</td>`+
+    PERIODS.map(p=>{const v=r.m.r[p];return `<td class="pct${v==null?' na':''}" style="${cellStyle(v,r.type)}">${fmtPct(v,r.type)}</td>`}).join('')+
+    `<td>${spark(r.m.series,(r.m.r['1Y']??r.m.r['YTD']??0)>=0)}</td></tr>`;
+  let body='';
+  if(sortKey&&sortKey!=='name'){
+    const val=r=>sortKey==='last'?r.m.last:r.m.r[sortKey];
+    const rows=ROWS.filter(match).filter(r=>val(r)!=null).sort((a,b)=>sortDir*(val(a)-val(b)));
+    body=rows.map(rowHtml).join('');
+  }else{
+    for(const g of GROUPS){
+      let rows=ROWS.filter(r=>r.g===g&&match(r));
+      if(sortKey==='name') rows=rows.sort((a,b)=>sortDir*a.name.localeCompare(b.name,'ko'));
+      if(!rows.length) continue;
+      body+=`<tr class="grp"><td colspan="${PERIODS.length+3}">${g}</td></tr>`+rows.map(rowHtml).join('');
+    }
+  }
+  $('#tbl').innerHTML=head+`<tbody>${body}</tbody>`;
+}
+
+// ---- events ----
+$('#perSeg').addEventListener('click',e=>{const p=e.target.dataset.p;if(!p)return;per=p;renderPer();renderBars()});
+$('#tbl').addEventListener('click',e=>{
+  const k=e.target.closest('th')?.dataset.k;if(!k)return;
+  if(sortKey===k){ if(sortDir<0) sortDir=1; else {sortKey=null;sortDir=-1} } else {sortKey=k;sortDir=-1}
+  renderTable();
+});
+$('#q').addEventListener('input',e=>{filter=e.target.value.trim().toLowerCase();renderTable()});
+$('#colorSeg').addEventListener('click',e=>{
+  const m=e.target.dataset.m;if(!m)return;
+  document.body.classList.toggle('us',m==='us');
+  document.querySelectorAll('#colorSeg button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));
+  try{localStorage.setItem('colorMode',m)}catch(_){}
+});
+try{const m=localStorage.getItem('colorMode');if(m==='us')$('#colorSeg [data-m=us]').click()}catch(_){}
+
+// ---- peer groups ----
+const PG=(window.PEER_GROUPS&&window.PEER_GROUPS.groups)||[];
+let curGrp=PG.length?PG[0].id:null;
+const CUR={KRW:'₩',USD:'$',JPY:'¥',EUR:'€',CNY:'¥',CHF:'CHF ',GBP:'£',GBp:'',HKD:'HK$',TWD:'NT$',DKK:'DKK '};
+function fmtLocal(v,cur){
+  const dec=(cur==='KRW'||cur==='JPY')?0:2;
+  return (CUR[cur]||'')+v.toLocaleString('ko-KR',{minimumFractionDigits:dec,maximumFractionDigits:dec});
+}
+const mean=a=>a.reduce((x,y)=>x+y,0)/a.length;
+const median=a=>{const s=[...a].sort((x,y)=>x-y),m=s.length>>1;return s.length%2?s[m]:(s[m-1]+s[m])/2};
+function peerTable(title,members){
+  const rows=members.map(([s,name])=>({s,name,m:calc(s,'i'),cur:(D[s]||{}).cur})).filter(r=>r.m);
+  if(!rows.length) return '';
+  const V=window.VALUATION||{};
+  const VK=[['pe1','PER FY1'],['pe2','PER FY2'],['pbr','PBR']];
+  const fmtV=v=>v==null?'–':v==='NM'?'N/M':(+v).toFixed(1)+'x';
+  const vcell=v=>`<td class="${v==null?'na':''}" style="${v==null||v==='NM'?'color:var(--muted)':''}">${fmtV(v)}</td>`;
+  const stat=(fn,label)=>`<tr class="avg"><td class="nm">${label}</td><td></td>`+PERIODS.map(p=>{
+    const a=rows.map(r=>r.m.r[p]).filter(v=>v!=null);const v=a.length?fn(a):null;
+    return `<td class="pct${v==null?' na':''}" style="${cellStyle(v,'i')}">${fmtPct(v)}</td>`}).join('')+
+    VK.map(([k])=>{const a=rows.map(r=>(V[r.s]||{})[k]).filter(v=>typeof v==='number'&&v>0);return vcell(a.length?fn(a):null)}).join('')+'<td></td></tr>';
+  const body=rows.map(r=>{const vv=V[r.s]||{};return `<tr><td class="nm">${r.name}<small>${r.s.replace(/\.(KS|KQ)$/,'')}</small></td><td>${fmtLocal(r.m.last,r.cur)}</td>`+
+    PERIODS.map(p=>{const v=r.m.r[p];return `<td class="pct${v==null?' na':''}" style="${cellStyle(v,'i')}">${fmtPct(v)}</td>`}).join('')+
+    VK.map(([k])=>vcell(vv[k])).join('')+
+    `<td>${spark(r.m.series,(r.m.r['1Y']??r.m.r['YTD']??0)>=0)}</td></tr>`}).join('');
+  return `<h3 style="font-size:13px;margin:16px 0 6px">${title}<span class="flag">${rows.length}종목</span></h3>
+    <div class="tablewrap"><table><thead><tr><th>종목</th><th>현재가</th>${PERIODS.map(p=>`<th style="cursor:default">${p}</th>`).join('')}${VK.map(([,l])=>`<th style="cursor:default;border-left:${l==='PER FY1'?'1px solid var(--line)':'0'}">${l}</th>`).join('')}<th style="cursor:default">1Y 추이</th></tr></thead>
+    <tbody>${stat(mean,'평균 (동일가중)')}${stat(median,'중앙값')}${body}</tbody></table></div>`;
+}
+function renderPeers(){
+  $('#grpSeg').innerHTML=PG.map(g=>`<button data-g="${g.id}" class="${g.id===curGrp?'on':''}">${g.name}</button>`).join('');
+  const g=PG.find(x=>x.id===curGrp); if(!g){$('#peerBody').textContent='peers.json 이 없거나 비어 있습니다.';return}
+  $('#gdesc').textContent=g.desc||'';
+  $('#peerBody').innerHTML=peerTable('🇰🇷 한국 기업',g.kr)+peerTable('🌏 해외 기업',g.gl);
+}
+$('#grpSeg').addEventListener('click',e=>{const id=e.target.dataset.g;if(!id)return;curGrp=id;renderPeers()});
+$('#tabs').addEventListener('click',e=>{
+  const v=e.target.dataset.v;if(!v)return;
+  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+  $('#viewMarket').hidden=v!=='Market';$('#viewPeers').hidden=v!=='Peers';
+  try{localStorage.setItem('tab',v)}catch(_){}
+});
+renderPeers();
+try{if(localStorage.getItem('tab')==='Peers')$('#tabs [data-v=Peers]').click()}catch(_){}
+
+$('#upd').textContent=ROWS.length?`데이터 기준: ${window.MARKET_UPDATED} · 출처 Yahoo Finance · 웹: 평일 하루 2회 자동 갱신 / PC: start.bat 실행`:'data.js가 없습니다. start.bat 을 실행하세요.';
+renderTiles();renderPer();renderBars();renderTable();
+</script>
+</body>
+</html>
